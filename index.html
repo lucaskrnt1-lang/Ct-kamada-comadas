@@ -886,6 +886,32 @@
     color: var(--accent); line-height: 1;
   }
   .checkout-summary .cs-items { font-size: 13px; color: rgba(255,255,255,.55); margin-top: 6px; }
+  .checkout-items-card {
+    background: var(--white);
+    border: 1px solid var(--grey-200);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .checkout-items-title {
+    font-size: 13px; font-weight: 800; letter-spacing: .04em;
+    color: var(--petrol-dark); margin-bottom: 14px;
+  }
+  .checkout-item-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--grey-100);
+  }
+  .checkout-item-row:last-of-type { border-bottom: none; }
+  .checkout-item-row .ci-emoji { font-size: 22px; }
+  .checkout-item-row .ci-info { flex: 1; min-width: 0; }
+  .checkout-item-row .ci-name { font-size: 14px; font-weight: 600; color: var(--grey-800); }
+  .checkout-item-row .ci-qty { font-size: 12px; color: var(--grey-400); margin-top: 2px; }
+  .checkout-item-row .ci-sub { font-size: 14px; font-weight: 700; color: var(--petrol-dark); }
+  .checkout-items-total {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--grey-200);
+    font-size: 16px; font-weight: 800; color: var(--petrol-dark);
+  }
+  .checkout-items-total span:last-child { color: var(--accent); font-size: 20px; font-family: var(--font-display); }
   .payment-section { display: flex; flex-direction: column; gap: 10px; }
   .payment-label {
     font-size: 11px;
@@ -1662,9 +1688,15 @@
       </div>
     </div>
     <div class="welcome-card">
-      <h3>Nova comanda 👋</h3>
-      <p>Digite o telefone para abrir a comanda. Cliente que já veio é só digitar o número!</p>
-      
+      <h3 id="welcome-title">Nova comanda 👋</h3>
+      <p id="welcome-subtitle">Digite o telefone para abrir a comanda. Cliente que já veio é só digitar o número!</p>
+
+      <!-- Aviso de modo administrador -->
+      <div id="welcome-admin-alert" style="display:none;background:rgba(20,92,117,.25);border:2px solid var(--petrol-light);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;font-size:14px;font-weight:600;color:#7FD4EC;text-align:center">
+        🔐 Modo administrador<br>
+        <span style="font-size:12px;font-weight:500;color:#7FD4EC">Telefone e senha são opcionais. O aluno completa depois pelo mural.</span>
+      </div>
+
       <!-- Aviso de cliente recorrente -->
       <div id="welcome-recurrent-alert" style="display:none;background:var(--accent-dim);border:2px solid var(--accent);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;font-size:14px;font-weight:600;color:var(--accent);text-align:center">
         ✓ Bem-vindo de volta, <span id="welcome-recurrent-name">João</span>!<br>
@@ -1682,9 +1714,9 @@
           <input class="field-input" id="inp-name" type="text" placeholder="Ex: João Silva" autocomplete="off">
         </div>
         <div>
-          <label class="field-label" for="inp-pin">Senha de 4 dígitos *</label>
+          <label class="field-label" for="inp-pin"><span id="pin-label-text">Senha de 4 dígitos *</span></label>
           <input class="field-input" id="inp-pin" type="password" inputmode="numeric" maxlength="4" placeholder="● ● ● ●" autocomplete="off">
-          <span style="font-size:12px;color:var(--grey-400);display:block;margin-top:6px">Protege sua comanda — ninguém adiciona itens sem ela.</span>
+          <span id="pin-hint-text" style="font-size:12px;color:var(--grey-400);display:block;margin-top:6px">Protege sua comanda — ninguém adiciona itens sem ela.</span>
         </div>
       </div>
       <button class="btn-primary" id="btn-open-comanda">Abrir Comanda</button>
@@ -1786,6 +1818,9 @@
       <button class="admin-tab active" data-tab="abertas">Abertas</button>
       <button class="admin-tab" data-tab="fechadas">Fechadas</button>
     </div>
+    <div style="padding:12px 16px 0">
+      <button class="btn-primary" id="btn-admin-new-comanda" style="margin:0">＋ Abrir comanda para aluno</button>
+    </div>
     <div class="admin-body" id="admin-body"></div>
     <nav class="admin-nav">
       <button class="admin-nav-btn active" data-nav="comandas" id="nav-comandas">
@@ -1833,6 +1868,17 @@
         <div class="cs-total" id="checkout-total">R$ 0,00</div>
         <div class="cs-items" id="checkout-items-count">0 itens</div>
       </div>
+
+      <!-- Itens consumidos (conferência antes de pagar) -->
+      <div class="checkout-items-card">
+        <div class="checkout-items-title">🧾 Confira seu consumo</div>
+        <div id="checkout-items-list"></div>
+        <div class="checkout-items-total">
+          <span>Total</span>
+          <span id="checkout-items-total-value">R$ 0,00</span>
+        </div>
+      </div>
+
       <div class="payment-section">
         <div class="payment-label">Forma de pagamento</div>
         <div class="payment-methods">
@@ -2002,9 +2048,51 @@
       <input class="modal-input" id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="● ● ● ●" style="text-align:center;letter-spacing:.4em;font-size:22px">
     </div>
     <p class="error-msg" id="pin-error" style="margin-top:4px">Senha incorreta. Tente novamente.</p>
+    <div style="text-align:center;margin:10px 0 4px">
+      <button id="pin-forgot" style="background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline">Esqueci minha senha</button>
+    </div>
     <div class="modal-actions">
       <button class="modal-cancel" id="pin-cancel">Cancelar</button>
       <button class="modal-confirm" id="pin-confirm">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: COMPLETAR CADASTRO (comanda aberta pelo admin sem telefone) -->
+<div class="modal-overlay" id="modal-complete">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="complete-title">Complete sua comanda</div>
+    <p id="complete-sub" style="font-size:13px;color:var(--grey-600);margin:-8px 0 16px">Adicione seu telefone e crie uma senha para proteger sua comanda.</p>
+    <div class="modal-field" style="margin-bottom:12px">
+      <label style="font-size:12px;font-weight:700;color:var(--grey-600);display:block;margin-bottom:6px">Telefone (WhatsApp)</label>
+      <input class="modal-input" id="complete-phone" type="tel" inputmode="numeric" placeholder="(11) 9 0000-0000" style="font-size:17px">
+    </div>
+    <div class="modal-field">
+      <label style="font-size:12px;font-weight:700;color:var(--grey-600);display:block;margin-bottom:6px">Crie uma senha de 4 dígitos</label>
+      <input class="modal-input" id="complete-pin" type="password" inputmode="numeric" maxlength="4" placeholder="● ● ● ●" style="text-align:center;letter-spacing:.4em;font-size:22px">
+    </div>
+    <p class="error-msg" id="complete-error" style="margin-top:8px">Preencha o telefone (com DDD) e uma senha de 4 dígitos.</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="complete-cancel">Cancelar</button>
+      <button class="modal-confirm" id="complete-confirm">Salvar e continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REDEFINIR SENHA (admin) -->
+<div class="modal-overlay" id="modal-resetpin">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Redefinir senha</div>
+    <p id="resetpin-sub" style="font-size:13px;color:var(--grey-600);margin:-8px 0 16px">Crie uma nova senha de 4 dígitos para esta comanda.</p>
+    <div class="modal-field">
+      <input class="modal-input" id="resetpin-input" type="password" inputmode="numeric" maxlength="4" placeholder="● ● ● ●" style="text-align:center;letter-spacing:.4em;font-size:22px">
+    </div>
+    <p class="error-msg" id="resetpin-error" style="margin-top:8px">A senha precisa ter 4 dígitos.</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="resetpin-cancel">Cancelar</button>
+      <button class="modal-confirm" id="resetpin-confirm">Salvar nova senha</button>
     </div>
   </div>
 </div>
@@ -2062,6 +2150,7 @@ const state = {
   adminDetailComandaId: null,
   adminTab: 'abertas',
   adminNav: 'comandas',
+  adminCreatingComanda: false, // true quando admin abre comanda pelo aluno
   paymentMethod: null,
   products: [],
   categories: [],
@@ -2237,7 +2326,6 @@ function renderHome() {
       <div class="home-comanda-tap">
         <div class="home-comanda-name">${comanda.name}</div>
         <div class="home-comanda-meta">${qtd} ${qtd===1?'item':'itens'} · ${fmtDate(comanda.openedAt)}</div>
-        <div class="home-comanda-total">${fmtPrice(total)}</div>
       </div>
       <div class="home-comanda-actions">
         <button class="home-comanda-add" data-id="${comanda.id}">
@@ -2285,7 +2373,8 @@ function renderHome() {
   });
 }
 
-document.getElementById('btn-open-new-comanda').addEventListener('click', () => {
+// Limpa o formulário de nova comanda e configura o modo (cliente ou admin)
+function resetWelcomeForm(adminMode = false) {
   document.getElementById('inp-name').value  = '';
   document.getElementById('inp-whats').value = '';
   document.getElementById('inp-pin').value   = '';
@@ -2294,9 +2383,37 @@ document.getElementById('btn-open-new-comanda').addEventListener('click', () => 
   document.getElementById('inp-name').disabled = false;
   document.getElementById('inp-pin').disabled = false;
   lastLookupPhone = '';
-  state.activeComandaId = null;
-  state.currentUser     = null;
-  state.cart            = [];
+  state.activeComandaId       = null;
+  state.currentUser           = null;
+  state.cart                  = [];
+  state.adminCreatingComanda  = adminMode;
+
+  // Ajusta textos e aviso conforme o modo
+  const adminAlert = document.getElementById('welcome-admin-alert');
+  const pinLabel   = document.getElementById('pin-label-text');
+  const pinHint    = document.getElementById('pin-hint-text');
+  const subtitle   = document.getElementById('welcome-subtitle');
+  if (adminMode) {
+    adminAlert.style.display = 'block';
+    pinLabel.textContent = 'Senha de 4 dígitos (opcional)';
+    pinHint.textContent  = 'Você pode deixar em branco. O aluno cria depois pelo mural.';
+    subtitle.textContent = 'Abrindo comanda pelo aluno. Se estiver ocupado, deixe telefone e senha em branco — só o nome basta.';
+  } else {
+    adminAlert.style.display = 'none';
+    pinLabel.textContent = 'Senha de 4 dígitos *';
+    pinHint.textContent  = 'Protege sua comanda — ninguém adiciona itens sem ela.';
+    subtitle.textContent = 'Digite o telefone para abrir a comanda. Cliente que já veio é só digitar o número!';
+  }
+}
+
+document.getElementById('btn-open-new-comanda').addEventListener('click', () => {
+  resetWelcomeForm(false);
+  showScreen('welcome');
+});
+
+// Admin abre comanda pelo aluno (senha opcional)
+document.getElementById('btn-admin-new-comanda').addEventListener('click', () => {
+  resetWelcomeForm(true);
   showScreen('welcome');
 });
 
@@ -2356,19 +2473,53 @@ document.getElementById('btn-open-comanda').addEventListener('click', () => {
   const phone = document.getElementById('inp-whats').value.trim();
   const pin   = document.getElementById('inp-pin').value.trim();
   const digits = normalizePhone(phone);
-  if (digits.length < 10) { showToast('Digite um telefone válido com DDD'); return; }
+  const isAdmin = state.adminCreatingComanda;
+
+  // Nome é sempre obrigatório
   if (!name) { showToast('Digite o nome para abrir a comanda'); return; }
-  if (!/^\d{4}$/.test(pin)) { showToast('Crie uma senha de 4 dígitos'); return; }
-  // Salva/atualiza o cadastro do cliente (telefone → nome + senha)
-  setDoc(doc(db, 'clientes', digits), { phone, name, pin, updatedAt: Date.now() }).catch(console.error);
-  state.currentUser = { name, whatsapp: phone, pin };
+
+  // Telefone: obrigatório no modo cliente, opcional no modo admin
+  if (!isAdmin) {
+    if (digits.length < 10) { showToast('Digite um telefone válido com DDD'); return; }
+  } else if (phone && digits.length < 10) {
+    showToast('Telefone incompleto. Preencha com DDD ou deixe em branco'); return;
+  }
+
+  // Senha: obrigatória no modo cliente, opcional no modo admin
+  if (!isAdmin) {
+    if (!/^\d{4}$/.test(pin)) { showToast('Crie uma senha de 4 dígitos'); return; }
+  } else if (pin && !/^\d{4}$/.test(pin)) {
+    showToast('A senha deve ter 4 dígitos ou ficar em branco'); return;
+  }
+
+  const finalPin   = pin || null;
+  const finalPhone = digits.length >= 10 ? phone : null;
+
+  // Salva/atualiza o cadastro do cliente só se houver telefone (chave)
+  if (finalPhone) {
+    const clienteData = { phone: finalPhone, name, updatedAt: Date.now() };
+    if (finalPin) clienteData.pin = finalPin;
+    setDoc(doc(db, 'clientes', digits), clienteData, { merge: true }).catch(console.error);
+  }
+
+  state.currentUser = { name, whatsapp: finalPhone, pin: finalPin };
   state.cart = [];
   renderMenu();
   showScreen('menu');
 });
 
 document.getElementById('btn-home-admin').addEventListener('click', () => showScreen('admin-login'));
-document.getElementById('btn-welcome-back').addEventListener('click', () => { renderHome(); showScreen('home'); });
+document.getElementById('btn-welcome-back').addEventListener('click', () => {
+  // Se o admin estava abrindo comanda e desistiu, volta ao painel; senão ao mural
+  if (state.adminCreatingComanda) {
+    state.adminCreatingComanda = false;
+    renderAdmin();
+    showScreen('admin');
+  } else {
+    renderHome();
+    showScreen('home');
+  }
+});
 
 // ================================================================
 //  SCREEN: ADMIN LOGIN
@@ -2604,9 +2755,18 @@ document.getElementById('btn-confirm-order').addEventListener('click', () => {
   saveComandaFS(comanda);
   state.activeComandaId = null;
   state.currentUser     = null;
-  renderHome();
-  showScreen('home');
-  showToast('✓ Comanda salva no mural!');
+
+  // Se foi o admin que abriu a comanda pelo aluno, volta ao painel admin
+  if (state.adminCreatingComanda) {
+    state.adminCreatingComanda = false;
+    renderAdmin();
+    showScreen('admin');
+    showToast('✓ Comanda aberta para o aluno!');
+  } else {
+    renderHome();
+    showScreen('home');
+    showToast('✓ Comanda salva no mural!');
+  }
 });
 
 // ================================================================
@@ -2661,6 +2821,24 @@ function renderCheckout(comanda) {
   document.getElementById('checkout-total').textContent = fmtPrice(total);
   const count = comanda.items.reduce((s,i) => s + i.qty, 0);
   document.getElementById('checkout-items-count').textContent = count + ' item' + (count!==1?'s':'');
+
+  // Lista de itens consumidos (conferência)
+  const listEl = document.getElementById('checkout-items-list');
+  if (!comanda.items.length) {
+    listEl.innerHTML = '<div style="color:var(--grey-400);font-size:14px;padding:8px 0">Nenhum item consumido.</div>';
+  } else {
+    listEl.innerHTML = comanda.items.map(item => `
+      <div class="checkout-item-row">
+        <span class="ci-emoji">${item.product.emoji}</span>
+        <div class="ci-info">
+          <div class="ci-name">${item.product.name}</div>
+          <div class="ci-qty">${item.qty}x · ${fmtPrice(item.product.price)}/un</div>
+        </div>
+        <span class="ci-sub">${fmtPrice(item.product.price * item.qty)}</span>
+      </div>`).join('');
+  }
+  document.getElementById('checkout-items-total-value').textContent = fmtPrice(total);
+
   state.paymentMethod = null;
   document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('selected'));
   document.getElementById('btn-confirm-checkout').disabled = true;
@@ -2862,8 +3040,11 @@ function renderAdminDetail(id) {
 
   const actions = document.getElementById('detail-actions');
   if (comanda.status === 'aberta') {
-    actions.innerHTML = `<button class="btn-add-item" id="btn-detail-add-item">+ Adicionar Item</button>`;
+    actions.innerHTML = `
+      <button class="btn-add-item" id="btn-detail-add-item">+ Adicionar Item</button>
+      <button class="btn-outline" id="btn-detail-reset-pin" style="margin-top:10px">🔑 Redefinir senha</button>`;
     document.getElementById('btn-detail-add-item').addEventListener('click', () => openAddItemModal(id));
+    document.getElementById('btn-detail-reset-pin').addEventListener('click', () => openResetPinModal(id));
     document.getElementById('btn-detail-close-comanda').style.display = '';
   } else {
     actions.innerHTML = `<div class="closed-banner">✓ Comanda fechada via ${comanda.payment||'—'}</div>`;
@@ -3197,7 +3378,14 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 //  ACESSO À COMANDA POR SENHA
 // ================================================================
 let pinPendingAction = null;
+let completePendingAction = null;
+
 function requireComandaAccess(comanda, onSuccess) {
+  // Comanda aberta pelo admin sem telefone: cliente completa o cadastro primeiro
+  if (!comanda.whatsapp) {
+    openCompleteModal(comanda, onSuccess);
+    return;
+  }
   // Comandas antigas sem senha: libera direto
   if (!comanda.pin) { onSuccess(); return; }
   pinPendingAction = { comanda, onSuccess };
@@ -3225,6 +3413,117 @@ function tryPinConfirm() {
 document.getElementById('pin-confirm').addEventListener('click', tryPinConfirm);
 document.getElementById('pin-cancel').addEventListener('click', () => { pinPendingAction = null; closeModal('modal-pin'); });
 document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') tryPinConfirm(); });
+
+// ---- Esqueci a senha (cliente): valida pelo telefone e cria nova ----
+document.getElementById('pin-forgot').addEventListener('click', () => {
+  if (!pinPendingAction) return;
+  const { comanda, onSuccess } = pinPendingAction;
+  pinPendingAction = null;
+  closeModal('modal-pin');
+  // Reaproveita o modal de completar, em modo "redefinir": telefone já conhecido
+  openCompleteModal(comanda, onSuccess, true);
+});
+
+// ================================================================
+//  MODAL: COMPLETAR CADASTRO / REDEFINIR SENHA (cliente)
+// ================================================================
+// resetMode = true  → comanda já tem telefone, cliente esqueceu a senha (valida telefone)
+// resetMode = false → comanda sem telefone, cliente adiciona telefone + senha
+function openCompleteModal(comanda, onSuccess, resetMode = false) {
+  completePendingAction = { comanda, onSuccess, resetMode };
+  const phoneInp = document.getElementById('complete-phone');
+  const pinInp   = document.getElementById('complete-pin');
+  phoneInp.value = '';
+  pinInp.value   = '';
+  document.getElementById('complete-error').classList.remove('visible');
+
+  if (resetMode) {
+    document.getElementById('complete-title').textContent = 'Redefinir senha';
+    document.getElementById('complete-sub').textContent =
+      `Confirme o telefone cadastrado na comanda de ${comanda.name} e crie uma nova senha.`;
+  } else {
+    document.getElementById('complete-title').textContent = 'Complete sua comanda';
+    document.getElementById('complete-sub').textContent =
+      `Comanda de ${comanda.name}. Adicione seu telefone e crie uma senha para continuar.`;
+  }
+  openModal('modal-complete');
+  setTimeout(() => phoneInp.focus(), 150);
+}
+
+function tryCompleteConfirm() {
+  if (!completePendingAction) return;
+  const { comanda, onSuccess, resetMode } = completePendingAction;
+  const phone  = document.getElementById('complete-phone').value.trim();
+  const pin    = document.getElementById('complete-pin').value.trim();
+  const digits = normalizePhone(phone);
+  const err    = document.getElementById('complete-error');
+
+  if (digits.length < 10 || !/^\d{4}$/.test(pin)) {
+    err.textContent = 'Preencha o telefone (com DDD) e uma senha de 4 dígitos.';
+    err.classList.add('visible');
+    return;
+  }
+
+  // Em modo reset, o telefone digitado precisa bater com o da comanda
+  if (resetMode && normalizePhone(comanda.whatsapp) !== digits) {
+    err.textContent = 'Esse telefone não confere com o cadastrado nesta comanda.';
+    err.classList.add('visible');
+    return;
+  }
+
+  // Atualiza a comanda
+  comanda.whatsapp = phone;
+  comanda.pin      = pin;
+  saveState();
+  saveComandaFS(comanda);
+
+  // Cria/atualiza o cadastro do cliente
+  setDoc(doc(db, 'clientes', digits),
+    { phone, name: comanda.name, pin, updatedAt: Date.now() },
+    { merge: true }).catch(console.error);
+
+  completePendingAction = null;
+  closeModal('modal-complete');
+  showToast(resetMode ? '✓ Senha redefinida!' : '✓ Comanda vinculada a você!');
+  onSuccess();
+}
+document.getElementById('complete-confirm').addEventListener('click', tryCompleteConfirm);
+document.getElementById('complete-cancel').addEventListener('click', () => { completePendingAction = null; closeModal('modal-complete'); });
+
+// ================================================================
+//  MODAL: REDEFINIR SENHA (admin, pelo painel)
+// ================================================================
+let resetpinComandaId = null;
+function openResetPinModal(comandaId) {
+  resetpinComandaId = comandaId;
+  document.getElementById('resetpin-input').value = '';
+  document.getElementById('resetpin-error').classList.remove('visible');
+  openModal('modal-resetpin');
+  setTimeout(() => document.getElementById('resetpin-input').focus(), 150);
+}
+document.getElementById('resetpin-confirm').addEventListener('click', () => {
+  const pin = document.getElementById('resetpin-input').value.trim();
+  if (!/^\d{4}$/.test(pin)) {
+    document.getElementById('resetpin-error').classList.add('visible');
+    return;
+  }
+  const comanda = state.comandas.find(c => c.id === resetpinComandaId);
+  if (!comanda) return;
+  comanda.pin = pin;
+  saveState();
+  saveComandaFS(comanda);
+  // Atualiza também o cadastro do cliente, se houver telefone
+  const digits = normalizePhone(comanda.whatsapp);
+  if (digits.length >= 10) {
+    setDoc(doc(db, 'clientes', digits),
+      { phone: comanda.whatsapp, name: comanda.name, pin, updatedAt: Date.now() },
+      { merge: true }).catch(console.error);
+  }
+  closeModal('modal-resetpin');
+  showToast('✓ Nova senha definida para ' + comanda.name);
+  if (state.adminDetailComandaId === comanda.id) renderAdminDetail(comanda.id);
+});
+document.getElementById('resetpin-cancel').addEventListener('click', () => { resetpinComandaId = null; closeModal('modal-resetpin'); });
 
 
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
