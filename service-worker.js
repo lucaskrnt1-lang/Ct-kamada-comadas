@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ct-kamada-v2';
+const CACHE_NAME = 'ct-kamada-v3';
 const urlsToCache = [
   '/',
   '/index.html',

@@ -121,7 +121,14 @@
     letter-spacing: .04em;
     text-transform: uppercase;
     flex: 1;
+    color: var(--white);
   }
+  /* Telas de fundo claro: cinza de texto mais escuro para ler bem (inclusive ao sol) */
+  #screen-menu, #screen-cart, #screen-comanda, #screen-admin, #screen-admin-detail,
+  #screen-checkout, #screen-reports, #screen-products { --grey-400: #5B6B78; }
+  #screen-menu .app-header, #screen-cart .app-header, #screen-comanda .app-header,
+  #screen-admin .app-header, #screen-admin-detail .app-header, #screen-checkout .app-header,
+  #screen-reports .app-header, #screen-products .app-header { --grey-400: #8A9BAA; }
   .app-header .header-action {
     background: var(--accent-dim);
     color: var(--accent);
@@ -595,7 +602,7 @@
     animation: pulse 2s infinite;
   }
   @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:.5;transform:scale(1.3);} }
-  .comanda-name { font-size: 30px; font-weight: 800; font-family: var(--font-display); letter-spacing: .02em; }
+  .comanda-name { font-size: 30px; font-weight: 800; font-family: var(--font-display); letter-spacing: .02em; color: var(--white); }
   .comanda-meta { font-size: 13px; color: rgba(255,255,255,.6); margin-top: 2px; }
   .comanda-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
   .comanda-section-title {
@@ -1317,8 +1324,37 @@
   .home-comanda-tap { flex: 1; min-width: 0; cursor: pointer; }
   .home-comanda-name {
     font-size: 16px; font-weight: 700; color: var(--white);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    overflow-wrap: anywhere; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
+  .home-search-wrap { position: relative; z-index: 1; padding: 4px 18px 0; }
+  .home-search {
+    width: 100%; font-size: 16px; padding: 12px 14px; border-radius: var(--radius-sm);
+    border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: var(--white);
+  }
+  .home-search::placeholder { color: #A9B6C1; }
+  .home-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (max-width: 480px) {
+    .home-comanda-card { flex-wrap: wrap; }
+    .home-comanda-tap { flex: 1 1 calc(100% - 60px); }
+    .home-comanda-actions { flex: 1 1 100%; }
+    .home-comanda-actions .home-comanda-add, .home-comanda-actions .home-comanda-close { flex: 1; flex-direction: row; padding: 10px 14px; justify-content: center; gap: 6px; min-height: 44px; }
+  }
+  /* Conferência de comandas fechadas (admin) */
+  .conf-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .conf-chip { padding: 10px 14px; border-radius: 999px; border: 1px solid var(--grey-200); background: var(--white);
+    font-size: 14px; font-weight: 700; color: var(--petrol); min-height: 44px; }
+  .conf-chip.active { background: var(--petrol); color: var(--white); border-color: var(--petrol); }
+  .conf-date { font-size: 16px; padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid var(--grey-200); min-height: 44px; }
+  .conf-summary { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px 16px; color: var(--black); }
+  .conf-summary-title { font-size: 13px; font-weight: 700; color: #5B6B78; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .conf-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 15px; }
+  .conf-row b { font-variant-numeric: tabular-nums; }
+  .conf-row.total { border-top: 1px solid var(--grey-100); margin-top: 6px; padding-top: 9px; font-weight: 800; }
+  .conf-pend { font-size: 13px; color: #B45309; margin-top: 8px; font-weight: 600; }
+  .conf-btn { margin-top: 6px; padding: 8px 12px; min-height: 40px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 800;
+    border: 1px solid #B45309; color: #B45309; background: #FFF7ED; }
+  .conf-btn.ok { border-color: var(--success); color: #047857; background: #ECFDF5; }
   .home-comanda-meta { font-size: 12px; color: var(--grey-400); margin-top: 2px; }
   .home-comanda-total {
     font-family: var(--font-display);
@@ -1671,6 +1707,9 @@
       </div>
     </div>
     <div class="home-section-title">Comandas em aberto</div>
+    <div class="home-search-wrap">
+      <input type="search" class="home-search" id="home-search" placeholder="🔎 Ache sua comanda pelo nome" autocomplete="off" aria-label="Buscar comanda pelo nome">
+    </div>
     <div class="home-body" id="home-body"></div>
     <div class="home-fab-bar">
       <button class="btn-new-comanda" id="btn-open-new-comanda">＋ Nova Comanda</button>
@@ -2300,6 +2339,7 @@ function showToast(msg) {
 //  NAVIGATION
 // ================================================================
 function showScreen(id) {
+  if (['admin', 'admin-detail', 'products', 'reports'].includes(id) && typeof marcarUsoAdmin === 'function') marcarUsoAdmin();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
   state.currentScreen = id;
@@ -2308,12 +2348,35 @@ function showScreen(id) {
 // ================================================================
 //  SCREEN: HOME COMUNITÁRIA (mural de comandas)
 // ================================================================
-function renderHome() {
-  const abertas = state.comandas.filter(c => c.status === 'aberta');
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+let homeSearchTerm = '';
+document.getElementById('home-search').addEventListener('input', e => {
+  homeSearchTerm = e.target.value;
+  renderHome();
+});
 
-  document.getElementById('home-stat-count').textContent = abertas.length;
+function renderHome() {
+  const todasAbertas = state.comandas.filter(c => c.status === 'aberta');
+  const termo = semAcento(homeSearchTerm.trim());
+  // Ordem alfabética facilita achar o próprio nome; a busca filtra por nome
+  const abertas = todasAbertas
+    .filter(c => !termo || semAcento(c.name).includes(termo))
+    .sort((a, b) => semAcento(a.name).localeCompare(semAcento(b.name)));
+
+  document.getElementById('home-stat-count').textContent = todasAbertas.length;
 
   const body = document.getElementById('home-body');
+  if (termo && todasAbertas.length && !abertas.length) {
+    body.innerHTML = `
+      <div class="home-empty">
+        <div class="empty-icon">🔎</div>
+        <p>Nenhuma comanda com esse nome.<br>Confira a escrita ou toque em <b>Nova Comanda</b>.</p>
+      </div>`;
+    return;
+  }
   if (!abertas.length) {
     body.innerHTML = `
       <div class="home-empty">
@@ -2324,17 +2387,17 @@ function renderHome() {
   }
 
   body.innerHTML = '';
-  abertas.slice().reverse().forEach(comanda => {
+  abertas.forEach(comanda => {
     const total   = calcTotal(comanda.items);
-    const initial = comanda.name.charAt(0).toUpperCase();
+    const initial = escHtml(comanda.name.charAt(0).toUpperCase());
     const qtd     = comanda.items.reduce((s, i) => s + i.qty, 0);
     const card = document.createElement('div');
     card.className = 'home-comanda-card';
     card.innerHTML = `
       <div class="home-comanda-avatar">${initial}</div>
       <div class="home-comanda-tap">
-        <div class="home-comanda-name">${comanda.name}</div>
-        <div class="home-comanda-meta">${qtd} ${qtd===1?'item':'itens'} · ${fmtDate(comanda.openedAt)}</div>
+        <div class="home-comanda-name">${escHtml(comanda.name)}</div>
+        <div class="home-comanda-meta">${qtd} ${qtd===1?'item':'itens'} · ${fmtPrice(total)}</div>
       </div>
       <div class="home-comanda-actions">
         <button class="home-comanda-add" data-id="${comanda.id}">
@@ -2517,7 +2580,16 @@ document.getElementById('btn-open-comanda').addEventListener('click', () => {
   showScreen('menu');
 });
 
-document.getElementById('btn-home-admin').addEventListener('click', () => showScreen('admin-login'));
+// Sessão do admin: continua aberta por 10 minutos sem uso, para não pedir login a cada fechamento
+const ADMIN_SESSAO_MS = 10 * 60 * 1000;
+var adminUltimoUso = 0;
+function marcarUsoAdmin() { adminUltimoUso = Date.now(); }
+function sessaoAdminValida() { return !!auth.currentUser && (Date.now() - adminUltimoUso) < ADMIN_SESSAO_MS; }
+document.getElementById('btn-home-admin').addEventListener('click', () => {
+  if (sessaoAdminValida()) { marcarUsoAdmin(); renderAdmin(); showScreen('admin'); return; }
+  if (auth.currentUser) signOut(auth).catch(console.error);
+  showScreen('admin-login');
+});
 document.getElementById('btn-welcome-back').addEventListener('click', () => {
   // Se o admin estava abrindo comanda e desistiu, volta ao painel; senão ao mural
   if (state.adminCreatingComanda) {
@@ -2635,7 +2707,7 @@ function addToCart(pid) {
   } else {
     state.cart.push({ product, qty: 1 });
   }
-  showToast(`${product.emoji} ${product.name} adicionado!`);
+  showToast(`${product.emoji} ${product.name} no pedido`);
   renderMenu();
 }
 
@@ -2652,8 +2724,27 @@ function updateCartFab() {
 document.getElementById('cart-fab').addEventListener('click', () => { renderCart(); showScreen('cart'); });
 document.getElementById('btn-go-cart-from-menu').addEventListener('click', () => { renderCart(); showScreen('cart'); });
 document.getElementById('btn-back-menu').addEventListener('click', () => {
-  if (state.activeComandaId) { renderComanda(); showScreen('comanda'); }
-  else { showScreen('welcome'); }
+  const novos = state.cart.reduce((s, i) => s + i.qty, 0);
+  if (state.activeComandaId) {
+    // Não perde o que foi escolhido: grava os itens na comanda antes de voltar
+    const comanda = state.comandas.find(c => c.id === state.activeComandaId);
+    if (comanda && novos > 0) {
+      state.cart.forEach(cartItem => {
+        const existing = comanda.items.find(i => i.product.id === cartItem.product.id);
+        if (existing) existing.qty += cartItem.qty;
+        else comanda.items.push({ ...cartItem });
+      });
+      state.cart = [];
+      saveState();
+      saveComandaFS(comanda);
+      showToast(`✓ ${novos} ${novos === 1 ? 'item salvo' : 'itens salvos'} na comanda`);
+    }
+    renderComanda(); showScreen('comanda');
+  } else {
+    if (novos > 0 && !confirm(`Você escolheu ${novos} ${novos === 1 ? 'item' : 'itens'} e a comanda ainda não foi aberta. Sair e descartar?`)) return;
+    state.cart = [];
+    showScreen('welcome');
+  }
 });
 
 // ================================================================
@@ -2783,6 +2874,8 @@ document.getElementById('btn-confirm-order').addEventListener('click', () => {
   saveComandaFS(comanda);
   state.activeComandaId = null;
   state.currentUser     = null;
+  homeSearchTerm = '';
+  document.getElementById('home-search').value = '';
 
   // Se foi o admin que abriu a comanda pelo aluno, volta ao painel admin
   if (state.adminCreatingComanda) {
@@ -2832,7 +2925,7 @@ function goAddItemsToActiveComanda() {
 }
 document.getElementById('btn-add-to-comanda').addEventListener('click', goAddItemsToActiveComanda);
 document.getElementById('btn-add-to-comanda-2').addEventListener('click', goAddItemsToActiveComanda);
-document.getElementById('btn-call-waiter').addEventListener('click', () => showToast('🔔 Atendente chamado! Aguarde.'));
+document.getElementById('btn-call-waiter').addEventListener('click', () => showToast('🔔 Chame alguém no balcão. A gente já te atende!'));
 document.getElementById('btn-request-close').addEventListener('click', () => {
   const comanda = state.comandas.find(c => c.id === state.activeComandaId);
   if (!comanda) return;
@@ -2848,7 +2941,7 @@ function renderCheckout(comanda) {
   document.getElementById('checkout-name').textContent = comanda.name;
   document.getElementById('checkout-total').textContent = fmtPrice(total);
   const count = comanda.items.reduce((s,i) => s + i.qty, 0);
-  document.getElementById('checkout-items-count').textContent = count + ' item' + (count!==1?'s':'');
+  document.getElementById('checkout-items-count').textContent = count + (count === 1 ? ' item' : ' itens');
 
   // Lista de itens consumidos (conferência)
   const listEl = document.getElementById('checkout-items-list');
@@ -2940,12 +3033,15 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', () => 
   document.getElementById('success-msg').textContent =
     `Pagamento via ${payLabels[state.paymentMethod]} registrado.`;
   document.getElementById('success-receipt').innerHTML = `
-    <div class="receipt-row"><span>Cliente</span><span>${comanda.name}</span></div>
+    <div class="receipt-row"><span>Cliente</span><span>${escHtml(comanda.name)}</span></div>
     <div class="receipt-row"><span>Abertura</span><span>${fmtDate(comanda.openedAt)}</span></div>
     <div class="receipt-row"><span>Fechamento</span><span>${fmtDate(comanda.closedAt)}</span></div>
     <div class="receipt-row"><span>Pagamento</span><span>${payLabels[state.paymentMethod]}</span></div>
     <div class="receipt-row total"><span>Total</span><span>${fmtPrice(calcTotal(comanda.items))}</span></div>`;
 
+  const veioDoAdmin = !!state.adminDetailComandaId && sessaoAdminValida();
+  state.sucessoVoltaAoAdmin = veioDoAdmin;
+  document.getElementById('btn-new-comanda').textContent = veioDoAdmin ? 'Voltar ao Painel' : 'Voltar ao Mural';
   if (state.adminDetailComandaId) {
     state.adminDetailComandaId = null;
     showScreen('success');
@@ -2957,6 +3053,15 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', () => 
 });
 
 document.getElementById('btn-new-comanda').addEventListener('click', () => {
+  if (state.sucessoVoltaAoAdmin && sessaoAdminValida()) {
+    state.sucessoVoltaAoAdmin = false;
+    renderAdmin();
+    showScreen('admin');
+    return;
+  }
+  state.sucessoVoltaAoAdmin = false;
+  homeSearchTerm = '';
+  document.getElementById('home-search').value = '';
   document.getElementById('inp-name').value   = '';
   document.getElementById('inp-whats').value  = '';
   document.getElementById('inp-pin').value    = '';
@@ -2975,6 +3080,89 @@ document.getElementById('btn-new-comanda').addEventListener('click', () => {
 // ================================================================
 //  SCREEN 5: ADMIN
 // ================================================================
+// Dia escolhido na conferência das fechadas (yyyy-mm-dd, horário local)
+function diaLocal(d) {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+}
+let confDia = diaLocal(new Date());
+
+function renderConferencia(body) {
+  const hoje  = diaLocal(new Date());
+  const ontem = diaLocal(Date.now() - 86400000);
+  const doDia = state.comandas
+    .filter(c => c.status === 'fechada' && c.closedAt && diaLocal(c.closedAt) === confDia)
+    .sort((a, b) => new Date(b.closedAt) - new Date(a.closedAt));
+
+  const formas = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão' };
+  const soma = {};
+  let totalDia = 0, pendentes = 0;
+  doDia.forEach(c => {
+    const t = calcTotal(c.items);
+    const k = formas[c.payment] ? c.payment : 'outro';
+    soma[k] = soma[k] || { qtd: 0, valor: 0 };
+    soma[k].qtd++; soma[k].valor += t;
+    totalDia += t;
+    if (!c.conferido) pendentes++;
+  });
+  const linhas = Object.keys(formas).concat(soma.outro ? ['outro'] : [])
+    .map(k => {
+      const s = soma[k] || { qtd: 0, valor: 0 };
+      return `<div class="conf-row"><span>${formas[k] || 'Sem forma'} · ${s.qtd} ${s.qtd === 1 ? 'comanda' : 'comandas'}</span><b>${fmtPrice(s.valor)}</b></div>`;
+    }).join('');
+
+  body.innerHTML = `
+    <div class="conf-bar">
+      <button class="conf-chip ${confDia===hoje?'active':''}" data-dia="${hoje}">Hoje</button>
+      <button class="conf-chip ${confDia===ontem?'active':''}" data-dia="${ontem}">Ontem</button>
+      <input type="date" class="conf-date" id="conf-date" value="${confDia}" max="${hoje}" aria-label="Escolher dia">
+    </div>
+    <div class="conf-summary">
+      <div class="conf-summary-title">Fechamento do dia · confira com o extrato</div>
+      ${linhas}
+      <div class="conf-row total"><span>Total do dia</span><b>${fmtPrice(totalDia)}</b></div>
+      ${doDia.length ? `<div class="conf-pend">${pendentes ? `${pendentes} de ${doDia.length} ainda não ${pendentes===1?'conferida':'conferidas'}` : '✓ Tudo conferido'}</div>` : ''}
+    </div>`;
+
+  body.querySelectorAll('.conf-chip').forEach(b => b.addEventListener('click', () => { confDia = b.dataset.dia; renderAdmin(); }));
+  body.querySelector('#conf-date').addEventListener('change', e => { if (e.target.value) { confDia = e.target.value; renderAdmin(); } });
+
+  if (!doDia.length) {
+    body.insertAdjacentHTML('beforeend', `<div class="admin-empty"><div class="empty-icon">🗂️</div><p>Nenhuma comanda fechada neste dia.</p></div>`);
+    return;
+  }
+  doDia.forEach(comanda => {
+    const total = calcTotal(comanda.items);
+    const card  = document.createElement('div');
+    card.className = 'admin-comanda-card fechada';
+    const hora = new Date(comanda.closedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    card.innerHTML = `
+      <div class="admin-comanda-avatar">${escHtml(comanda.name.charAt(0).toUpperCase())}</div>
+      <div class="admin-comanda-info">
+        <div class="admin-comanda-name">${escHtml(comanda.name)}</div>
+        <div class="admin-comanda-meta">${hora} · ${formas[comanda.payment] || 'Sem forma'} · ${(q => q + (q === 1 ? ' item' : ' itens'))(comanda.items.reduce((s,i)=>s+i.qty,0))}</div>
+        <button class="conf-btn ${comanda.conferido?'ok':''}">${comanda.conferido ? '✓ Conferido' : 'Marcar como conferido'}</button>
+      </div>
+      <div class="admin-comanda-right">
+        <div class="admin-comanda-value">${fmtPrice(total)}</div>
+      </div>`;
+    card.querySelector('.conf-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      comanda.conferido   = !comanda.conferido;
+      comanda.conferidoEm = comanda.conferido ? new Date().toISOString() : null;
+      saveState();
+      saveComandaFS(comanda);
+      renderAdmin();
+    });
+    card.addEventListener('click', () => {
+      state.adminDetailComandaId = comanda.id;
+      renderAdminDetail(comanda.id);
+      showScreen('admin-detail');
+    });
+    body.appendChild(card);
+  });
+}
+
 function renderAdmin() {
   const tab  = state.adminTab;
   const list = state.comandas.filter(c => c.status === tab.replace('abertas','aberta').replace('fechadas','fechada'));
@@ -2984,6 +3172,7 @@ function renderAdmin() {
   });
 
   const body = document.getElementById('admin-body');
+  if (tab === 'fechadas') { renderConferencia(body); return; }
   if (!list.length) {
     body.innerHTML = `<div class="admin-empty"><div class="empty-icon">${tab==='abertas'?'📋':'🗂️'}</div><p>Nenhuma comanda ${tab==='abertas'?'aberta':'fechada'} ainda.</p></div>`;
     return;
@@ -2997,7 +3186,7 @@ function renderAdmin() {
     card.innerHTML = `
       <div class="admin-comanda-avatar">${initial}</div>
       <div class="admin-comanda-info">
-        <div class="admin-comanda-name">${comanda.name}</div>
+        <div class="admin-comanda-name">${escHtml(comanda.name)}</div>
         <div class="admin-comanda-meta">${fmtDate(comanda.openedAt)} · ${comanda.items.reduce((s,i)=>s+i.qty,0)} itens</div>
       </div>
       <div class="admin-comanda-right">
@@ -3056,6 +3245,7 @@ function renderAdminDetail(id) {
       ${comanda.status==='aberta' ? `<button class="detail-item-del" data-pid="${item.product.id}">×</button>` : ''}`;
     if (comanda.status === 'aberta') {
       d.querySelector('.detail-item-del').addEventListener('click', () => {
+        if (!confirm(`Tirar ${item.qty}x ${item.product.name} da comanda de ${comanda.name}?`)) return;
         comanda.items = comanda.items.filter(i => i.product.id !== item.product.id);
         saveState();
         saveComandaFS(comanda);
@@ -3116,7 +3306,7 @@ function openAddItemModal(comandaId) {
     saveComandaFS(comanda);
     closeModal('modal-add-item');
     renderAdminDetail(comandaId);
-    showToast(`${product.emoji} ${product.name} adicionado!`);
+    showToast(`${product.emoji} ${product.name} adicionado à comanda`);
   };
 }
 
